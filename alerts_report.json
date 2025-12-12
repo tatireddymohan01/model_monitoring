@@ -1,0 +1,16 @@
+{
+  "timestamp": "2025-12-12T14:03:06.466705",
+  "total_alerts": 1,
+  "critical_count": 1,
+  "warning_count": 0,
+  "alerts": [
+    {
+      "timestamp": "2025-12-12T14:03:06.464889",
+      "level": "CRITICAL",
+      "metric": "Performance Degradation",
+      "message": "CRITICAL: Accuracy dropped by 12.64% (from 97.58% to 85.25%)",
+      "value": 12.638770281810416,
+      "threshold": 10.0
+    }
+  ]
+}

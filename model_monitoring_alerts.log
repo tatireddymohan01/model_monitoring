@@ -1,0 +1,5 @@
+2025-12-12 13:58:19,966 - WARNING - Prediction Drift: WARNING: Prediction drift (17.75%) exceeds warning threshold
+2025-12-12 13:58:19,967 - CRITICAL - Performance Degradation: CRITICAL: Accuracy dropped by 15.97% (from 97.58% to 82.00%)
+2025-12-12 13:58:19,967 - INFO - Alerts report saved to alerts_report.json
+2025-12-12 14:03:06,465 - CRITICAL - Performance Degradation: CRITICAL: Accuracy dropped by 12.64% (from 97.58% to 85.25%)
+2025-12-12 14:03:06,467 - INFO - Alerts report saved to alerts_report.json

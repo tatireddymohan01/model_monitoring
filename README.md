@@ -31,9 +31,18 @@ This project implements a production-ready machine learning pipeline with compre
 - **Performance**: ~86% accuracy on test data
 
 ### 📊 **Comprehensive Monitoring**
-- **Data Drift Detection**: Identifies distribution shifts in input features using statistical tests
+- **Feature Drift Detection**: Identifies distribution shifts in input features using statistical tests (DataDriftPreset)
+- **Prediction Drift**: Monitors changes in model prediction distributions over time
+- **Target Drift**: Tracks shifts in actual label distributions (concept drift detection)
 - **Data Quality Assessment**: Monitors missing values, duplicates, type consistency, and data integrity
 - **Performance Tracking**: Real-time classification metrics including accuracy, precision, recall, and F1-score
+
+### 🚨 **Intelligent Alerting System**
+- **Automated Detection**: Real-time monitoring with configurable thresholds
+- **Multi-Level Alerts**: INFO, WARNING, CRITICAL severity levels
+- **Multiple Outputs**: Console, JSON reports, and persistent log files
+- **Integration Ready**: Examples for Slack, email, PagerDuty, and custom webhooks
+- **Threshold Customization**: Easily adjustable for different use cases
 
 ### 🎯 **Production Simulation**
 - Realistic data drift simulation
@@ -119,13 +128,15 @@ python model_monitoring.py
 
 The script will execute the following pipeline:
 
-1. ✅ Generate synthetic classification dataset (2,000 samples, 10 features)
-2. ✅ Split data into training/test/production sets
-3. ✅ Train Random Forest classifier
-4. ✅ Evaluate model performance
-5. ✅ Simulate production data drift
-6. ✅ Generate Evidently monitoring report
-7. ✅ Save interactive HTML dashboard
+1. ✅ Configure alert thresholds
+2. ✅ Generate synthetic classification dataset (2,000 samples, 10 features)
+3. ✅ Split data into training/test/production sets
+4. ✅ Train Random Forest classifier
+5. ✅ Evaluate model performance
+6. ✅ Simulate production data drift
+7. ✅ Run automated alert detection
+8. ✅ Generate comprehensive monitoring reports
+9. ✅ Save interactive HTML dashboard and alert logs
 
 **Console Output:**
 ```
@@ -159,16 +170,40 @@ Classification Model with Evidently Monitoring
 
 ## Monitoring Metrics
 
-### 1. Data Drift Detection (`DataDriftPreset`)
+### 1. Feature Drift Detection (`DataDriftPreset`)
 
-Monitors statistical distribution changes in features:
+Monitors statistical distribution changes in input features:
 
-- **Drift Score**: Quantifies magnitude of distribution shift
+- **Drift Score**: Quantifies magnitude of distribution shift (0-1 scale)
 - **Statistical Tests**: Kolmogorov-Smirnov, Wasserstein distance
 - **Per-Feature Analysis**: Individual drift detection for each input feature
 - **Visualization**: Distribution plots comparing reference vs. current data
+- **Drifted Columns Count**: Number of features showing significant drift
 
-### 2. Data Quality Monitoring (`DataSummaryPreset`)
+### 2. Prediction Drift Monitoring (`ValueDrift`)
+
+**NEW**: Tracks changes in model prediction distributions:
+
+- **Prediction Distribution Shift**: Monitors how model outputs change over time
+- **Early Warning System**: Detects issues before labeled data is available
+- **Confidence Tracking**: Monitors prediction probability distributions
+- **Use Case**: Identify model behavior changes without ground truth
+
+**Alert Thresholds**:
+- 🟢 < 5% drift: Healthy
+- 🟡 5-10% drift: Caution
+- 🔴 > 10% drift: Warning
+
+### 3. Target Drift Detection (`ValueDrift`)
+
+**NEW**: Monitors changes in actual label distributions:
+
+- **Class Balance Tracking**: Detects shifts in target class proportions
+- **Concept Drift Indicator**: Identifies when underlying patterns change
+- **Business Impact**: Signals changing user behavior or market conditions
+- **Retraining Trigger**: Automated alerts for when retraining is needed
+
+### 4. Data Quality Monitoring (`DataSummaryPreset`)
 
 Tracks data integrity and quality issues:
 
@@ -177,8 +212,9 @@ Tracks data integrity and quality issues:
 - Column type consistency
 - Value range analysis
 - Correlation changes
+- Dataset-level quality score
 
-### 3. Classification Performance (`ClassificationPreset`)
+### 5. Classification Performance (`ClassificationPreset`)
 
 Comprehensive model performance metrics:
 
@@ -189,18 +225,114 @@ Comprehensive model performance metrics:
 - **Confusion Matrix**: Detailed prediction breakdown
 - **ROC Curve**: Model discrimination capability
 - **PR Curve**: Precision-recall trade-off
+- **Per-Class Metrics**: Individual class performance analysis
+
+### 6. Automated Monitoring Summary
+
+**NEW**: Console output includes real-time summary:
+
+```
+📊 MONITORING SUMMARY
+🔮 Prediction Drift: 4.78%
+🎯 Target Distribution: Class 0: 50.42%, Class 1: 49.58%
+📈 Feature Drift Summary: 12 features monitored
+✅ Performance: Reference 97.58% → Current 85.00% (-12.89%)
+🚦 Alert Status: ⚠️ WARNING - Action required
+```
+
+## 🚨 Alerting System
+
+### Overview
+
+The integrated alerting system provides automated detection and notification of drift and performance issues with configurable thresholds.
+
+### Alert Types
+
+| Alert Type | What It Monitors | Warning Threshold | Critical Threshold |
+|------------|------------------|-------------------|-------------------|
+| **Prediction Drift** | Model output distribution changes | 10% | 20% |
+| **Target Drift** | Label distribution shifts | 15% | 30% |
+| **Performance Drop** | Accuracy degradation | 5% drop | 10% drop |
+| **Feature Drift** | Number of drifted features | 3 features | 5 features |
+
+### Alert Levels
+
+- 🟢 **HEALTHY**: No issues detected
+- 🔵 **INFO**: Informational messages
+- 🟡 **WARNING**: First threshold exceeded - monitor closely
+- 🔴 **CRITICAL**: Second threshold exceeded - immediate action required
+
+### Customizing Thresholds
+
+```python
+from model_monitoring import AlertThresholds
+
+# Strict thresholds for high-stakes applications
+strict_thresholds = AlertThresholds(
+    prediction_drift_warning=0.05,   # 5%
+    prediction_drift_critical=0.10,  # 10%
+    accuracy_drop_warning=3.0,       # 3%
+    accuracy_drop_critical=5.0       # 5%
+)
+
+# Use custom thresholds
+snapshot, alerts = create_monitoring_report(
+    ...,
+    alert_thresholds=strict_thresholds
+)
+```
+
+### Alert Outputs
+
+1. **Console Output**: Real-time alert display with recommended actions
+2. **alerts_report.json**: Machine-readable JSON for automation
+3. **model_monitoring_alerts.log**: Persistent log file for audit trail
+
+Example alert report:
+```json
+{
+  "timestamp": "2025-12-12T13:58:19.967376",
+  "total_alerts": 2,
+  "critical_count": 1,
+  "warning_count": 1,
+  "alerts": [
+    {
+      "level": "CRITICAL",
+      "metric": "Performance Degradation",
+      "message": "Accuracy dropped by 15.97%",
+      "value": 15.97,
+      "threshold": 10.0
+    }
+  ]
+}
+```
+
+### Integration Examples
+
+See [ALERTING_GUIDE.md](ALERTING_GUIDE.md) for detailed examples of:
+- Email notifications
+- Slack integration
+- PagerDuty incident management
+- Custom webhook integration
+- CI/CD quality gates
 
 ## Project Structure
 
 ```
 model_monitoring/
 │
-├── model_monitoring.py          # Main application script
-├── requirements.txt             # Python dependencies
-├── README.md                    # Project documentation
-├── model_monitoring_report.html # Generated monitoring report
+├── model_monitoring.py              # Main application with monitoring & alerting
+├── requirements.txt                 # Python dependencies
+├── README.md                        # Project documentation
+├── ALERTING_GUIDE.md                # Comprehensive alerting system guide
+├── MONITORING_GUIDE.md              # Detailed monitoring metrics guide
 │
-└── .venv/                       # Virtual environment (not in repo)
+├── model_monitoring_report.html    # Interactive HTML monitoring dashboard
+├── model_monitoring_report.json    # JSON report for programmatic access
+├── alerts_report.json               # Alert details and history (JSON)
+├── model_monitoring_alerts.log      # Alert activity log (persistent)
+│
+└── .venv/                           # Virtual environment (not in repo)
 ```
 
 ## Usage Examples
@@ -239,33 +371,73 @@ model = RandomForestClassifier(
 
 ## Output Interpretation
 
-### HTML Report Dashboard
+### Interactive HTML Report Dashboard
 
-Open `model_monitoring_report.html` in your browser to access:
+Open `model_monitoring_report.html` in your browser to access comprehensive visualizations:
 
-#### **Data Drift Tab**
-- Feature-by-feature drift scores
-- Distribution comparison plots
-- Statistical test results
-- Drift detection summary
+#### **📊 Data Drift Tab**
+- Feature-by-feature drift scores with severity indicators
+- Interactive distribution comparison plots
+- Statistical test results (KS, Wasserstein)
+- Overall drift detection summary
+- **NEW**: Prediction drift visualization
+- **NEW**: Target drift analysis
 
-#### **Data Quality Tab**
-- Missing value analysis
+#### **✅ Data Quality Tab**
+- Missing value analysis with heatmaps
 - Duplicate detection
-- Column statistics
+- Column statistics (min, max, mean, std)
 - Type consistency checks
+- Correlation matrix changes
 
-#### **Classification Performance Tab**
-- Confusion matrix heatmap
-- ROC and PR curves
-- Per-class metrics table
+#### **🎯 Classification Performance Tab**
+- Interactive confusion matrix heatmap
+- ROC and PR curves with AUC scores
+- Per-class metrics table (precision, recall, F1)
 - Performance comparison (reference vs. current)
+- Lift and gain charts
 
-### Key Indicators
+#### **📈 Additional Metrics**
+- Drifted columns count
+- Dataset-level quality score
+- Alert threshold indicators
 
-🔴 **High Alert**: Drift score > 0.7, significant quality degradation  
-🟡 **Warning**: Drift score 0.3-0.7, minor quality issues  
-🟢 **Healthy**: Drift score < 0.3, no quality concerns
+### JSON Report (Programmatic Access)
+
+The `model_monitoring_report.json` file contains:
+- All metrics in machine-readable format
+- Suitable for CI/CD integration
+- Alert system integration
+- Time-series database storage
+
+### Key Indicators & Alert Levels
+
+#### Drift Severity
+🔴 **Critical**: Drift score > 0.5 - Immediate investigation required  
+🟡 **Warning**: Drift score 0.3-0.5 - Monitor closely, plan intervention  
+🟢 **Healthy**: Drift score < 0.3 - Normal operation
+
+#### Performance Status
+🔴 **Degraded**: > 10% accuracy drop - Model retraining needed  
+🟡 **Declining**: 5-10% accuracy drop - Investigate root cause  
+🟢 **Stable**: < 5% accuracy change - Acceptable variation
+
+#### Data Quality
+🔴 **Poor**: > 10% missing values or type inconsistencies  
+🟡 **Fair**: 5-10% quality issues  
+🟢 **Good**: < 5% quality issues
+
+### Automated Alerts
+
+The system automatically evaluates:
+```python
+if prediction_drift > 20% OR accuracy_drop > 10%:
+    Status: ⚠️ WARNING - Action required
+elif prediction_drift > 10% OR accuracy_drop > 5%:
+    Status: ⚡ CAUTION - Monitor closely
+else:
+    Status: ✅ HEALTHY - Normal operation
+```
 
 ## Contributing
 
@@ -298,5 +470,27 @@ For questions, issues, or suggestions:
 
 ---
 
+## What's New in v1.1.0 🎉
+
+### Enhanced Monitoring Capabilities
+
+✨ **Prediction Drift Detection**: Track model output distribution changes over time  
+✨ **Target Drift Monitoring**: Detect concept drift through label distribution analysis  
+✨ **Automated Alert System**: Built-in threshold-based alerting with severity levels  
+✨ **JSON Report Export**: Programmatic access for CI/CD and alerting integrations  
+✨ **Real-time Summary**: Console dashboard with key metrics at a glance  
+✨ **Comprehensive Metrics**: 8+ monitoring metrics covering all aspects of model health
+
+### Documentation
+
+📚 See `MONITORING_GUIDE.md` for:
+- Detailed metric explanations
+- Interpretation guidelines
+- Alert threshold recommendations
+- Integration examples
+- Troubleshooting guide
+
+---
+
 **Last Updated**: December 2025  
-**Version**: 1.0.0
+**Version**: 1.1.0 (Enhanced Monitoring)
